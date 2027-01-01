@@ -1,0 +1,42 @@
+# Konfiguration des Backends.
+# Alle Werte mit ${NAME:default} koennen per Umgebungsvariable (z.B. aus der .env-Datei
+# von Docker Compose) ueberschrieben werden.
+
+server:
+  port: ${SERVER_PORT:8080}
+  # Wichtig, wenn ein HTTPS-Reverse-Proxy (Caddy) vor dem Backend steht
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: schul-messenger
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/messenger}
+    username: ${DB_USER:messenger}
+    password: ${DB_PASSWORD:messenger}
+  jpa:
+    # MVP: Hibernate legt die Tabellen anhand der Entities selbst an bzw. ergaenzt sie.
+    # Spaeter durch Flyway-Migrationen ersetzen (siehe README).
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+messenger:
+  jwt:
+    # MUSS in der .env-Datei durch einen langen Zufallswert (min. 32 Zeichen) ersetzt werden!
+    secret: ${JWT_SECRET:dev-only-secret-bitte-in-der-env-datei-aendern-0123456789}
+    validity-hours: ${JWT_VALIDITY_HOURS:24}
+  groups:
+    max-members: ${GROUP_MAX_MEMBERS:30}
+  messages:
+    max-length: 4000
+  # Wird beim allerersten Start angelegt, wenn noch kein Benutzer existiert
+  bootstrap-admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:Admin123!}
+  # true = Beispiel-Klasse, Lehrkraft, Schueler und Elternteil anlegen (zum Testen)
+  demo-data: ${DEMO_DATA:false}
