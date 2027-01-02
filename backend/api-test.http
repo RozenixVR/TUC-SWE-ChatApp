@@ -1,0 +1,79 @@
+### Backend ohne App testen
+### IntelliJ: Datei öffnen und auf ▶ neben einer Anfrage klicken.
+### VS Code: Erweiterung "REST Client" installieren, dann "Send Request".
+### Reihenfolge: erst Login ausführen, Token unten bei @token eintragen.
+
+@baseUrl = http://localhost:8080
+@token = HIER_TOKEN_AUS_LOGIN_EINFUEGEN
+
+### Erreichbarkeit
+GET {{baseUrl}}/api/health
+
+### Login als Admin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin123!" }
+
+### Wer bin ich?
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Selbst registrieren (Konto ist danach PENDING)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "max.muster", "password": "Passwort123", "firstName": "Max", "lastName": "Muster" }
+
+### Alle Benutzer (Admin)
+GET {{baseUrl}}/api/users
+Authorization: Bearer {{token}}
+
+### Wartende Registrierungen (Admin)
+GET {{baseUrl}}/api/users?status=PENDING
+Authorization: Bearer {{token}}
+
+### Rollen
+GET {{baseUrl}}/api/roles
+Authorization: Bearer {{token}}
+
+### Kommunikationsregeln
+GET {{baseUrl}}/api/communication-rules
+Authorization: Bearer {{token}}
+
+### Wen darf ich anschreiben?
+GET {{baseUrl}}/api/contacts
+Authorization: Bearer {{token}}
+
+### Direktchat mit Benutzer 2 öffnen
+POST {{baseUrl}}/api/conversations/direct
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "userId": 2 }
+
+### Meine Chats (Home)
+GET {{baseUrl}}/api/conversations
+Authorization: Bearer {{token}}
+
+### Nachricht senden (Chat 1)
+POST {{baseUrl}}/api/conversations/1/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "content": "Hallo aus der API!" }
+
+### Nachrichten lesen (Chat 1)
+GET {{baseUrl}}/api/conversations/1/messages
+Authorization: Bearer {{token}}
+
+### Gruppe erstellen
+POST {{baseUrl}}/api/groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Klasse 5a", "type": "GROUP", "memberIds": [2, 3] }
+
+### Abmelden (Token wird ungültig)
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{token}}

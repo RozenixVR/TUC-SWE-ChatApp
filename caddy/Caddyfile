@@ -1,0 +1,7 @@
+# HTTPS-Reverse-Proxy vor dem Backend.
+# DOMAIN=localhost      -> selbstsigniertes Zertifikat (nur zum Testen)
+# DOMAIN=chat.schule.de -> automatisches Let's-Encrypt-Zertifikat (Domain muss auf den Server zeigen)
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy backend:8080
+}

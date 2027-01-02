@@ -1,0 +1,63 @@
+# Startet Datenbank + Backend:   docker compose up --build
+# Mit HTTPS-Proxy (Caddy):       docker compose --profile https up --build
+#
+# Die Werte kommen aus der Datei .env (Vorlage: .env.example).
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-messenger}
+      POSTGRES_USER: ${DB_USER:-messenger}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD in .env setzen}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      # Nur lokal erreichbar – z.B. fuer IntelliJ/pgAdmin oder wenn das Backend in der IDE laeuft
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-messenger}
+      DB_USER: ${DB_USER:-messenger}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET in .env setzen (min. 32 Zeichen)}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD in .env setzen}
+      GROUP_MAX_MEMBERS: ${GROUP_MAX_MEMBERS:-30}
+      DEMO_DATA: ${DEMO_DATA:-false}
+    ports:
+      # Fuer die Entwicklung direkt erreichbar (Emulator: http://10.0.2.2:8080)
+      - "8080:8080"
+
+  # Optional: HTTPS (Transportverschluesselung) per Reverse-Proxy.
+  # Mit einer echten Domain holt Caddy automatisch ein Let's-Encrypt-Zertifikat.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  db-data:
+  caddy-data:
