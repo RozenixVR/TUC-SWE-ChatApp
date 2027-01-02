@@ -3,44 +3,18 @@ Messenger für Schulen, er besteht aus einer **Android-App** mit **Frontend** (R
 
 ---
 
-## 1\. Was ist im bisherigen MVP enthalten? 
+## 1\. Architektur
+<img width="500" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/780964f7-5011-47c6-9bc9-4d9a2a9876a8" />
 
-| MVP-Punkt | Umsetzung |
-| :---- | :---- |
-| **1\. Benutzerverwaltung & Accounts** | Registrieren (Konto wartet auf Freischaltung), Login und Logout (JWT), Verwaltung der Konten durch den Schuladmin (anlegen, freischalten, sperren, Passwort zurücksetzen, Rollen zuweisen) |
-| Rollenbasiertes Berechtigungssystem | Rollen: *Schuladministration, Lehrkraft, Elternteil, Schüler/in*. Weitere Rollen kann der Admin in der App anlegen. Jede Rolle hat einzeln schaltbare Berechtigungen. |
-| **2\. Nachrichtentypen** | Nur Textnachrichten (`MessageType.TEXT`). Weitere Typen lassen sich später ergänzen. |
-| **3\. Direktnachrichten** | Senden, empfangen und lesen. Die Chats stehen in einem Home-Bereich, welcher verfügbare Chats anzeigt, mit Anzahl ungelesener Nachrichten und werden in PostgreSQL gespeichert. |
-| Kommunikationsberechtigungen | Regeln der Form „Rolle A darf Rolle B anschreiben“ mit Einschränkung, z. B. *Eltern → nur eigene Kinder* oder *Lehrkraft → nur Schüler der eigenen Klassen*. Das Backend prüft sie. Berechtigungen können durch den Schuladmin angepasst werden. |
-| **4\. Gruppenverwaltung** | Gruppenchats und Nachrichtenkanäle (im Kanal schreiben nur Admins). Maximal 30 Mitglieder. Der Ersteller wird Admin, Admins können weitere Admins ernennen, und es bleibt immer mindestens ein Admin in der Gruppe. Mitglieder lassen sich hinzufügen und entfernen, Gruppen umbenennen, verlassen und löschen. |
-| **5\. Verschlüsselung** | HTTPS über einen Caddy-Reverse-Proxy (optionales Docker-Profil). Passwörter werden als BCrypt-Hash gespeichert, das Token liegt im verschlüsselten SecureStore des Geräts. Ende-zu-Ende-Verschlüsselung ist zurückgestellt. |
-| **Nicht im MVP** | Sprachnachrichten, Umfragen, PDFs, Wortfilter, Meldefunktion, Darkmode, jegliche Einstellungsmöglichkeiten und ähnliche Zusatzfunktionen |
-
----
-
-## 2\. Architektur
-
-```` ```mermaid ````  
-`flowchart LR`  
-    `subgraph Handy["📱 Android-App (React Native + Expo, TypeScript)"]`  
-        `UI["Screens<br/>(Login, Chats, Gruppen, Verwaltung)"] --> API["src/api<br/>fetch + JWT-Token"]`  
-    `end`  
-    `API -- "REST / JSON<br/>(Entwicklung: http://…:8080)" --> BE`  
-    `API -. "Produktion: HTTPS" .-> CADDY["Caddy<br/>(HTTPS-Proxy, optional)"]`  
-    `CADDY --> BE`  
-    `subgraph Docker["🐳 Docker Compose"]`  
-        `BE["Spring Boot Backend (Java 21)<br/>modularer Monolith"] -- "JPA / Hibernate" --> DB[("PostgreSQL")]`  
-    `end`  
-```` ``` ````
 
 Die App holt neue Nachrichten im MVP alle 3 Sekunden per **Polling**. Echtzeit über WebSockets ist eine mögliche spätere Erweiterung.
 
 ---
 
-## 3\. Projektstruktur – wo welche Datei hingehört
+## 2\. Projektstruktur – wo welche Datei hingehört
 
 ```
-schul-messenger/
+TUC-SWE-ChatApp/
 ├── docker-compose.yml          ← startet PostgreSQL + Backend (+ optional Caddy)
 ├── .env.example                ← Vorlage für Passwörter/Secrets → nach .env kopieren
 ├── caddy/Caddyfile             ← HTTPS-Reverse-Proxy
@@ -88,7 +62,7 @@ schul-messenger/
 
 ---
 
-## 4\. Benötigte Programme
+## 3\. Benötigte Programme
 
 | Programm | Wofür | Wer braucht es |
 | :---- | :---- | :---- |
@@ -103,7 +77,7 @@ schul-messenger/
 
 ---
 
-## 5\. Schnellstart – Schritt für Schritt
+## 4\. Schnellstart – Schritt für Schritt
 
 ### Schritt 1: Projekt holen
 
@@ -169,7 +143,7 @@ Testideen:
 
 ---
 
-## 6\. Entwickeln ohne Docker-Backend (IntelliJ)
+## 5\. Entwickeln ohne Docker-Backend (IntelliJ)
 
 1. Nur die Datenbank starten: `docker compose up db`  
 2. In IntelliJ **File → Open → `backend/pom.xml`** (als Projekt öffnen), JDK 21 auswählen.  
@@ -180,7 +154,7 @@ Alternativ im Terminal mit installiertem Maven: `cd backend && mvn spring-boot:r
 
 ---
 
-## 7\. REST-API (Überblick)
+## 6\. REST-API (Überblick)
 
 Alle Endpunkte außer Registrieren, Login und Health brauchen den Header `Authorization: Bearer <token>`.
 
@@ -209,7 +183,7 @@ Alle Endpunkte außer Registrieren, Login und Health brauchen den Header `Author
 
 ---
 
-## 8\. Standard-Rollen und Kommunikationsregeln
+## 7\. Standard-Rollen und Kommunikationsregeln
 
 Diese Werte werden beim ersten Start angelegt (`common/DataInitializer.java`) und lassen sich danach in der App ändern.
 
@@ -224,7 +198,7 @@ Wenn A an B schreiben darf, kann B in diesem Chat auch antworten. Damit die Rege
 
 ---
 
-## 9\. Sicherheit & HTTPS
+## 8\. Sicherheit & HTTPS
 
 - Passwörter werden nur als BCrypt-Hash gespeichert  
 - Login-Token (JWT) sind 24 h gültig. Logout, Sperren und Passwort-Reset machen alle bestehenden Tokens sofort ungültig  
@@ -233,7 +207,7 @@ Wenn A an B schreiben darf, kann B in diesem Chat auch antworten. Damit die Rege
 
 ---
 
-## 10\. Häufige Probleme
+## 9\. Häufige Probleme
 
 | Problem | Lösung |
 | :---- | :---- |
